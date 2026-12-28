@@ -1,0 +1,24 @@
+<%- include('../layouts/boilerplate', { title: 'Reservation' }) %>
+<section class="wrap page narrow">
+  <a class="text-link back-link" href="/reservations">← Reservations</a>
+  <h1><%= booking.listingTitle %></h1>
+  <div class="price-box">
+    <p><strong>Development reservation · <%= booking.status %></strong></p>
+    <p>Reference <%= booking.reference %></p>
+    <p><%= booking.checkin %> to <%= booking.checkout %> · <%= booking.guests %> <%= booking.guests === 1 ? 'guest' : 'guests' %></p>
+    <p><%= priceLabel(booking.nightlyMinor / 100) %> × <%= booking.nights %> <%= booking.nights === 1 ? 'night' : 'nights' %></p>
+    <p><strong><%= priceLabel(booking.totalMinor / 100) %></strong> estimated accommodation cost</p>
+    <p>This is a test reservation. No payment has been taken.</p>
+    <% if (demoBookings && booking.status === 'confirmed') { %>
+      <details>
+        <summary>Cancel test reservation</summary>
+        <p>This releases the reserved dates.</p>
+        <form method="post" action="/reservations/<%= booking._id %>/cancel">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="button outline" type="submit">Confirm cancellation</button>
+        </form>
+      </details>
+    <% } %>
+  </div>
+</section>
+<%- include('../layouts/end') %>

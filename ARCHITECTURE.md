@@ -1,6 +1,6 @@
 # Architecture
 
-WanderLust uses a server-rendered Express monolith with an EJS view layer and a MongoDB persistence layer. `app.js` assembles HTTP configuration, health endpoints and routers. Account and catalog routers call the models through explicit query shapes and shared input validation. Both the development seed and HTTP entry point initialize indexes before use.
+Nook & Key uses a server-rendered Express monolith with an EJS view layer and a MongoDB persistence layer. `app.js` assembles HTTP configuration, health endpoints and routers. Account and catalog routers call the models through explicit query shapes and shared input validation. Both the development seed and HTTP entry point initialize indexes before use.
 
 ## Compatibility
 

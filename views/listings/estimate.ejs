@@ -1,0 +1,28 @@
+<%- include('../layouts/boilerplate', { title: 'Stay estimate' }) %>
+<section class="wrap page narrow">
+  <a class="text-link back-link" href="/listings/<%= listing._id %>">← Back to property</a>
+  <h1>Stay estimate</h1>
+  <p><strong><%= listing.title %></strong></p>
+  <div class="price-box">
+    <p><%= quote.checkin %> to <%= quote.checkout %> · <%= quote.guests %> <%= quote.guests === 1 ? 'guest' : 'guests' %></p>
+    <p><%= priceLabel(quote.nightlyMinor / 100) %> × <%= quote.nights %> <%= quote.nights === 1 ? 'night' : 'nights' %></p>
+    <p class="rate"><strong><%= priceLabel(quote.totalMinor / 100) %></strong> estimated accommodation cost</p>
+    <p>Availability is not checked. Taxes and fees are not included. This estimate is not a reservation.</p>
+    <% if (demoBookings && listing.owner && !listing.seedKey && viewer && String(listing.owner) !== String(viewer._id)) { %>
+      <form class="stack" method="post" action="/reservations">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="listingId" value="<%= listing._id %>">
+        <input type="hidden" name="checkin" value="<%= quote.checkin %>">
+        <input type="hidden" name="checkout" value="<%= quote.checkout %>">
+        <input type="hidden" name="guests" value="<%= quote.guests %>">
+        <input type="hidden" name="nightlyMinor" value="<%= quote.nightlyMinor %>">
+        <input type="hidden" name="requestKey" value="<%= requestKey %>">
+        <p><strong>Development mode.</strong> This creates a test reservation. No payment is taken.</p>
+        <button class="button" type="submit">Confirm test reservation</button>
+      </form>
+    <% } else if (demoBookings && !viewer) { %>
+      <p><a class="text-link" href="/login">Sign in</a> to continue with a test reservation.</p>
+    <% } %>
+  </div>
+</section>
+<%- include('../layouts/end') %>

@@ -1,8 +1,8 @@
-# WanderLust engineering roadmap
+# Nook & Key engineering roadmap
 
 ## Executive summary
 
-WanderLust will help travelers find a stay, see its full cost, reserve it, and turn the reservation into a usable itinerary. Hosts manage inventory and pricing from the same application. The first release is a single-market, INR-denominated, whole-property marketplace. Multi-room hotel inventory and additional currencies require dedicated inventory and settlement models.
+Nook & Key will help travelers find a stay, see its full cost, reserve it, and turn the reservation into a usable itinerary. Hosts manage inventory and pricing from the same application. The first release is a single-market, INR-denominated, whole-property marketplace. Multi-room hotel inventory and additional currencies require dedicated inventory and settlement models.
 
 The design direction is an editorial travel publication with usable search controls. Travelers keep control of bookings and payments. The assistant uses the same authoritative search and pricing services as the website and cannot perform financial actions.
 
@@ -128,7 +128,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant U as Traveler
-  participant W as WanderLust
+  participant W as Nook & Key
   participant D as Database
   participant P as Payment provider
   U->>W: Request quote and explicitly reserve
@@ -241,6 +241,16 @@ A feature is done when it has functional interfaces and real persistence as appl
 
 ## Progress log and next actions
 
+- [x] Added an opt-in, development-only reservation flow. A transaction claims one uniquely indexed record per property night and creates a reservation with an idempotency key and server-recalculated price. A scoped cancellation releases nights in a transaction. Only host-owned published listings are eligible. The UI explicitly says no payment occurs and the flow is disabled in production.
+- [x] A disposable MongoDB replica-set test verified overlapping concurrent requests, idempotent retries, account isolation, cancellation and rebooking. Route tests verified estimate, CSRF, creation and cancellation. The CI workflow now includes a replica-set test job.
+- [ ] Implement real checkout, signed webhooks, refunds, reconciliation, hold expiry, booking modification, taxes, receipts and production deployment. The current development reservation is not a payment provider or production booking flow.
+- [ ] Mobile review: public discovery and filter layouts were inspected at 390 px and 320 px without page overflow. The in-app browser sends `Origin: null` for local form submissions, so the server correctly rejected a test sign-in. The signed-in mobile reservation flow needs verification in a browser that sends the configured same-origin header. Do not relax origin checks to accommodate opaque origins.
+- [x] Added a server-side accommodation estimate with strict calendar-date and guest-capacity validation and integer-minor-unit calculations. It explicitly excludes taxes, fees and availability. Verified leap/date boundaries and a database-backed two-night calculation. Reservation holds, payments and cancellation remain outstanding.
+- [x] Travelers can save and remove published stays from property pages and their account. Saves are scoped to the current user and protected by session CSRF checks. A unique database index prevents duplicate saves. Previously saved properties that are unpublished or archived remain removable with an unavailable message. Verified the save, duplicate-save, archive and remove sequence in the MongoDB-backed journey test.
+- [x] Discovery quality pass: results and landing summaries exclude legacy records lacking a nonblank title, location, country or positive price. Records remain in the database. Search shows a count and explains missing guest-capacity exclusions. Property links preserve validated search parameters for the return journey, detail pages state missing information and explain the catalog-only price, and sample inventory is labeled as a demo. Theme control labels reflect the next action and motion no longer hides offscreen sections.
+- [x] Verified template checks and five tests, including the MongoDB-backed registration and listing journey with regression assertions for incomplete records and return links.
+- [ ] Finish review of incomplete legacy data, publication requirements and ownership recovery. Add verified host media, meaningful booking-ready property fields and explicit user feedback for listing changes.
+- [ ] Complete design-system and accessibility audits, usable traveler accounts, search enhancements, and a real booking/payment lifecycle. Current MongoDB setup is standalone. A transaction-capable replica set, concurrency tests and a sandbox payment adapter are prerequisites to reservation holds and checkout.
 - [x] Phase 2 delivered environment-based configuration, guarded startup, readiness and liveness, structured error responses, a non-destructive seed, Docker/Compose configuration and a GitHub Actions workflow. Dependency audit went from eight entries to zero after replacing unused packages and upgrading Express, EJS and Mongoose. Standalone MongoDB is adequate for this milestone. Replica-set configuration is a prerequisite for booking.
 - [x] Phase 3 delivered a responsive editorial landing page, catalog cards, search, details and account forms, theme switching, empty/error pages, and an original hero asset. Browser screenshots document desktop and mobile layout. Chrome verified that the landing page fits its viewport at 320 and 390 CSS pixels. Await automated keyboard, contrast and accessibility checks, and measure performance before a public release.
 - [x] Phase 4 delivered registration, credential login, persistent sessions, expiration, per-device and all-device sign-out, origin/CSRF checks and traveler-to-host enrollment. Pending OAuth, verified email, password recovery, profile/preferences/media, account export/deletion, distributed rate limiting and optional MFA.

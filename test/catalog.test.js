@@ -41,4 +41,7 @@ test('production origin must be explicitly configured and use HTTPS', () => {
   assert.throws(() => readConfig({ NODE_ENV: 'production' }), /requires/);
   assert.throws(() => readConfig({ NODE_ENV: 'production', APP_ORIGIN: 'http://example.org',
     MONGODB_URI: 'mongodb://127.0.0.1/dev' }), /HTTPS/);
+  assert.equal(readConfig({ NODE_ENV: 'production', APP_ORIGIN: 'https://example.org',
+    MONGODB_URI: 'mongodb://127.0.0.1/dev', DEMO_BOOKINGS: 'true' }).demoBookings, false);
+  assert.equal(readConfig({ DEMO_BOOKINGS: 'true' }).demoBookings, true);
 });

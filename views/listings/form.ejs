@@ -23,7 +23,7 @@
       <label>Guest capacity <input name="guests" type="number" min="1" max="30" required value="<%= listing.guests ?? '' %>"></label>
       <label>Bedrooms <input name="bedrooms" type="number" min="0" max="30" required value="<%= listing.bedrooms ?? '' %>"></label>
     </div>
-    <label>Cover image URL <input name="image" type="url" maxlength="2000" placeholder="https://" value="<%= listing.image?.url ?? '' %>"></label>
+    <label>Cover photo URL <input name="image" type="url" maxlength="2000" placeholder="https://" value="<%= listing.image?.url ?? '' %>"></label>
     <fieldset>
       <legend>Amenities</legend>
       <div class="checkbox-grid">

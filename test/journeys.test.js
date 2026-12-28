@@ -7,15 +7,16 @@ const { createApp } = require('../app');
 const { readConfig } = require('../config');
 const { User, Session } = require('../models/account');
 const Listing = require('../models/listing');
+const SavedStay = require('../models/saved-stay');
 
 const uri = process.env.TEST_MONGODB_URI;
 
 test('database-backed registration, session revocation, publication and search', { skip: !uri }, async () => {
-  const dbName = `wanderlust_test_${randomUUID().replaceAll('-', '')}`;
+  const dbName = `nook-and-key_test_${randomUUID().replaceAll('-', '')}`;
   await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
   let server;
   try {
-    await Promise.all([User.init(), Session.init(), Listing.init()]);
+    await Promise.all([User.init(), Session.init(), Listing.init(), SavedStay.init()]);
     const config = readConfig({});
     server = createApp(config).listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -41,7 +42,9 @@ test('database-backed registration, session revocation, publication and search',
 
     assert.equal((await get('/healthz')).status, 200);
     assert.equal((await get('/readyz')).status, 200);
-    assert.match(await (await get('/')).text(), /Somewhere/);
+    assert.match(await (await get('/')).text(), /Stay somewhere/);
+    await Listing.collection.insertOne({ title: 'Incomplete legacy record', price: 0 });
+    assert.doesNotMatch(await (await get('/listings')).text(), /Incomplete legacy record/);
     assert.equal((await get('/listings/not-an-id')).status, 404);
     assert.equal((await post('/register', login(0), '', 'https://other.example')).status, 403);
     assert.equal((await post('/listings', {})).status, 303);
@@ -67,11 +70,33 @@ test('database-backed registration, session revocation, publication and search',
     const search = await get('/listings?q=Italy&guests=3&min=2000&sort=lowest');
     assert.equal(search.status, 200);
     assert.match(await search.text(), /Lakeside Cabin/);
+    const context = '/listings?q=Italy&guests=3&min=2000&sort=lowest';
+    const details = await get(`${location}?from=${encodeURIComponent(context)}`);
+    assert.equal(details.status, 200);
+    const html = await details.text();
+    assert.match(html, /Back to results/);
+    assert.match(html, /guests=3&amp;min=2000/);
+    assert.match(html, /booking are not available yet/);
+    const future = new Date();
+    future.setUTCDate(future.getUTCDate() + 10);
+    const checkin = future.toISOString().slice(0, 10);
+    future.setUTCDate(future.getUTCDate() + 2);
+    const checkout = future.toISOString().slice(0, 10);
+    const estimate = await get(`${location}/estimate?checkin=${checkin}&checkout=${checkout}&guests=2`);
+    assert.equal(estimate.status, 200);
+    assert.match(await estimate.text(), /4,600\.34/);
+    assert.equal((await post(`${location}/save`, { _csrf: otherToken }, otherHost)).status, 303);
+    assert.equal((await post(`${location}/save`, { _csrf: otherToken }, otherHost)).status, 303);
+    assert.equal(await SavedStay.countDocuments(), 1);
+    assert.match(await (await get('/account', otherHost)).text(), /Lakeside Cabin/);
     assert.equal((await post(`${location}/edit`, { ...values, _csrf: otherToken }, otherHost)).status, 404);
     assert.equal((await post(`${location}/edit`, { ...values, title: 'Lakeside Retreat' }, host)).status, 303);
     assert.match(await (await get(location)).text(), /Lakeside Retreat/);
     assert.equal((await post(`${location}/archive`, { _csrf: hostToken }, host)).status, 303);
     assert.equal((await get(location)).status, 404);
+    assert.match(await (await get('/account', otherHost)).text(), /This stay is no longer available/);
+    assert.equal((await post(`${location}/unsave`, { _csrf: otherToken, source: 'account' }, otherHost)).status, 303);
+    assert.equal(await SavedStay.countDocuments(), 0);
 
     const secondDevice = cookieFrom(await post('/login', login(1)));
     assert.equal((await get('/account', secondDevice)).status, 200);

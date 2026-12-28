@@ -1,10 +1,24 @@
-# WanderLust
+# Nook & Key
 
-WanderLust is a travel accommodation catalog with destination discovery, traveler accounts, and a host publishing workflow. Search by city, country or name and narrow results by price, category or guest capacity. Hosts can create drafts, preview them and publish or archive their own listings.
+Nook & Key is a travel accommodation catalog with destination discovery, traveler accounts, and a host publishing workflow. Search by city, country or name and narrow results by price, category or guest capacity. Hosts can create drafts, preview them and publish or archive their own listings.
 
-![WanderLust homepage on desktop](docs/screenshots/home-desktop.png)
+The project is under active development. Its sample properties use illustrative imagery and are intended for exploring the interface.
 
-[Mobile dark theme](docs/screenshots/home-mobile.png)
+## Features
+
+- Search published stays by destination, guest capacity, price, and category, with shareable filters and pagination.
+- Create an account, save stays, and manage host listing drafts and publication.
+- Calculate accommodation-only estimates from a listing's stored nightly rate.
+- Exercise a test reservation and cancellation flow against a MongoDB replica set when explicitly enabled in development.
+- Browse responsive pages with light and dark themes and reduced-motion support.
+
+| Page | Desktop | Mobile |
+| --- | --- | --- |
+| Home | [Desktop](docs/screenshots/home-desktop.png) | [Mobile](docs/screenshots/home-mobile.png) |
+| Search | [Desktop](docs/screenshots/results-desktop.png) | [Mobile](docs/screenshots/results-mobile.png) |
+| Property | [Desktop](docs/screenshots/property-desktop.png) | [Mobile](docs/screenshots/property-mobile.png) |
+
+[Landing page in dark mode](docs/screenshots/home-dark-mobile.png) · [Earlier discovery reference study](docs/airbnb-inspired-redesign.md)
 
 ## Run locally
 
@@ -33,10 +47,14 @@ npm test
 npm audit --omit=dev
 ```
 
-Set `TEST_MONGODB_URI` to a development MongoDB server before running the test command to include database-backed journeys. The test suite creates and drops a uniquely named database. CI provisions its own MongoDB service.
+Set `TEST_MONGODB_URI` to a development MongoDB server before running the test command to include database-backed journeys. Set `TEST_REPLICA_URI` to an isolated MongoDB replica set to include reservation concurrency tests. These tests create and drop uniquely named databases. Tests without the required database URI are skipped. CI provisions MongoDB services for both test types.
 
 ## Implementation
 
-Express serves EJS pages, Mongoose persists accounts, sessions and listings, and a small browser script manages theme selection. The editorial hero is generated imagery. Legacy catalog image URLs come from the original sample dataset. See [architecture](ARCHITECTURE.md), [deployment](DEPLOYMENT.md), [contribution guide](CONTRIBUTING.md), [security](SECURITY.md), [current routes](API.md), [AI design](AI_ARCHITECTURE.md), and the [implementation roadmap](PLAN.md).
+Express serves EJS pages, Mongoose persists accounts, sessions and listings, and a small browser script manages theme selection, mobile filters and photo fallbacks. The seed catalog uses [locally served illustrative imagery](public/images/stays/). Re-running the seed updates photos for unowned sample records that still use the original image URL and leaves host listings alone. See [architecture](ARCHITECTURE.md), [deployment](DEPLOYMENT.md), [contribution guide](CONTRIBUTING.md), [security](SECURITY.md), [current routes](API.md), [AI design](AI_ARCHITECTURE.md), and the [implementation roadmap](PLAN.md).
 
-The current milestone is a discovery and hosting foundation. Reservations, real payments, maps, verified reviews, wishlists and AI planning remain roadmap work. Catalog demo imagery and samples do not represent bookable inventory.
+The current milestone includes discovery, host listings, saved stays, estimates, and development-only test reservations. Real payments, maps, verified reviews, shared wishlists and AI planning remain roadmap work. Catalog demo imagery and samples do not represent bookable inventory.
+
+An optional development-only reservation flow is available with `DEMO_BOOKINGS=true` and a MongoDB replica set. It accepts host-owned published properties and creates clearly labeled test reservations without processing a payment. It is disabled in production and needs a transaction-capable database. To run its concurrency tests, set `TEST_REPLICA_URI` to an isolated replica set before `npm test`.
+
+The default local and Compose database configurations are standalone MongoDB instances. Use a replica-set connection string for `MONGODB_URI` when enabling test reservations. Create a local account and publish a host-owned listing to try this flow. Sample seed listings do not have host owners and cannot be reserved.

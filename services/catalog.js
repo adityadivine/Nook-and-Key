@@ -1,7 +1,15 @@
 const { HttpError } = require('./http');
 const Listing = require('../models/listing');
+const { sampleFor } = require('./sample-catalog');
 
 const publicListings = { status: { $in: ['published', null] } };
+const discoverableListings = {
+  ...publicListings,
+  title: { $type: 'string', $regex: /\S/ },
+  location: { $type: 'string', $regex: /\S/ },
+  country: { $type: 'string', $regex: /\S/ },
+  price: { $gt: 0 },
+};
 const pageSize = 12;
 const amenities = ['WiFi', 'Workspace', 'Pool', 'Parking', 'Air conditioning', 'Breakfast', 'Pets allowed', 'Step-free access'];
 const sorts = {
@@ -9,7 +17,9 @@ const sorts = {
   lowest: { price: 1, _id: 1 },
   highest: { price: -1, _id: -1 },
 };
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+const money = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2,
+});
 const priceLabel = (value) => Number.isFinite(value) && value > 0 ? money.format(value) : 'Price unavailable';
 
 function text(value, label, max, required = true) {
@@ -36,6 +46,15 @@ function imageUrl(value) {
     return '';
   }
   return '';
+}
+
+function coverFor(stay) {
+  const sample = sampleFor(stay);
+  return {
+    url: sample?.url || imageUrl(stay.image?.url),
+    sample: Boolean(sample),
+    category: stay.category || sample?.category,
+  };
 }
 
 function listingInput(body) {
@@ -81,7 +100,7 @@ function searchInput(query) {
 }
 
 function searchFilter(input) {
-  const filter = { ...publicListings };
+  const filter = { ...discoverableListings };
   if (input.q) {
     const escaped = input.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const match = new RegExp(escaped, 'i');
@@ -103,5 +122,5 @@ function searchUrl(input, page) {
   return `/listings?${query}`;
 }
 
-module.exports = { listingInput, searchInput, searchFilter, publicListings, searchUrl, pageSize,
-  sorts, amenities, priceLabel, imageUrl };
+module.exports = { listingInput, searchInput, searchFilter, publicListings, discoverableListings, searchUrl, pageSize,
+  sorts, amenities, priceLabel, imageUrl, coverFor };

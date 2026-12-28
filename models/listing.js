@@ -18,6 +18,7 @@ const listingSchema = new Schema({
   owner: { type: Schema.Types.ObjectId, ref: 'User', index: true },
   status: { type: String, enum: ['draft', 'published', 'archived'] },
   seedKey: { type: String, unique: true, sparse: true },
+  reservationRevision: { type: Number, default: 0 },
 }, { timestamps: true });
 
 listingSchema.index({ status: 1, price: 1, _id: 1 });

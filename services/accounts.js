@@ -38,7 +38,7 @@ function credentials(body, registration = false) {
 }
 
 function sessionMiddleware(config) {
-  const name = config.secure ? '__Host-wanderlust' : 'wanderlust';
+  const name = config.secure ? '__Host-nook-and-key' : 'nook-and-key';
   const options = { httpOnly: true, secure: config.secure, sameSite: 'lax', path: '/' };
 
   return {

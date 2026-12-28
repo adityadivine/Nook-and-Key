@@ -18,11 +18,12 @@ function readConfig(env = process.env) {
     throw new Error('Production APP_ORIGIN must use HTTPS');
   }
 
-  const database = env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/WanderLust';
+  const database = env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/nook_and_key';
   if (!/^mongodb(?:\+srv)?:\/\//.test(database)) {
     throw new Error('MONGODB_URI must be a MongoDB connection URI');
   }
-  return { production, port, origin: url.origin, secure: url.protocol === 'https:', database,
+  const demoBookings = !production && env.DEMO_BOOKINGS === 'true';
+  return { production, demoBookings, port, origin: url.origin, secure: url.protocol === 'https:', database,
     host: env.HOST || '127.0.0.1' };
 }
 

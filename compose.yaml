@@ -20,6 +20,6 @@ services:
       HOST: 0.0.0.0
       PORT: 8080
       APP_ORIGIN: http://127.0.0.1:8080
-      MONGODB_URI: mongodb://mongo:27017/WanderLust
+      MONGODB_URI: mongodb://mongo:27017/nook_and_key
 volumes:
   mongo-data:

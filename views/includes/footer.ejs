@@ -1,10 +1,17 @@
 <footer class="site-footer">
   <div class="wrap footer-inner">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span> WanderLust</a>
+    <a class="brand" href="/">Nook <span>&amp;</span> Key</a>
     <nav aria-label="Footer">
-      <a href="/listings">Explore stays</a>
+      <a href="/listings">Discover stays</a>
+      <a href="/listings?category=Villa">Villas</a>
+      <a href="/listings?category=Cabin">Cabins</a>
       <a href="<%= viewer ? '/account' : '/register' %>"><%= viewer ? 'My account' : 'Create an account' %></a>
     </nav>
-    <small>© <%= new Date().getFullYear() %> WanderLust</small>
+    <div class="dev-contact">
+      <strong>Dev contact</strong>
+      <a href="https://www.linkedin.com/adityadivine">LinkedIn</a>
+      <a href="mailto:aditya.swe.work@gmail.com">aditya.swe.work@gmail.com</a>
+    </div>
+    <small>© <%= new Date().getFullYear() %> Nook &amp; Key</small>
   </div>
 </footer>

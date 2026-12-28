@@ -2,6 +2,8 @@ const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { User, Session } = require('../models/account');
 const Listing = require('../models/listing');
+const SavedStay = require('../models/saved-stay');
+const { publicListings } = require('../services/catalog');
 const { HttpError } = require('../services/http');
 const { credentials, hashPassword, verifyPassword, requireUser, requireCsrf } = require('../services/accounts');
 
@@ -49,9 +51,15 @@ function accountsRouter(sessions) {
   }
 
   router.get('/account', requireUser, async (req, res) => {
-    const listings = await Listing.find({ owner: req.user._id, status: { $ne: 'archived' } })
-      .sort({ updatedAt: -1 }).limit(50).select('title status').lean();
-    res.render('account/index', { listings });
+    const [listings, saves] = await Promise.all([
+      Listing.find({ owner: req.user._id, status: { $ne: 'archived' } })
+        .sort({ updatedAt: -1 }).limit(50).select('title status').lean(),
+      SavedStay.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(100)
+        .populate({ path: 'listingId', match: publicListings,
+          select: 'title location country price category image owner seedKey',
+          transform: (listing, id) => listing || { _id: id, unavailable: true } }).lean(),
+    ]);
+    res.render('account/index', { listings, saves });
   });
   router.post('/account/host', requireUser, requireCsrf, async (req, res) => {
     await User.updateOne({ _id: req.user._id }, { $addToSet: { roles: 'host' } });

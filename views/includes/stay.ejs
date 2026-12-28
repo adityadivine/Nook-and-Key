@@ -1,11 +1,14 @@
-<% const photo = imageUrl(stay.image?.url); %>
+<% const cover = coverFor(stay); %>
 <article class="stay-card">
   <a href="/listings/<%= stay._id %>">
-    <div class="stay-image">
-      <% if (photo) { %><img src="<%= photo %>" alt="" width="400" height="300" loading="lazy" decoding="async"><% } %>
+    <%- include('cover', { stay, eager, variant: 'card-cover' }) %>
+    <div class="stay-copy">
+      <h3><%= stay.title %></h3>
+      <p class="card-location"><%= [...new Set([stay.location, stay.country, cover.category].filter(Boolean))].join(' · ') %></p>
+      <% if (stay.guests || stay.amenities?.length) { %>
+        <p class="card-facts"><%= [stay.guests ? stay.guests + (stay.guests === 1 ? ' guest' : ' guests') : '', ...((stay.amenities || []).slice(0, stay.guests ? 1 : 2))].filter(Boolean).join(' · ') %></p>
+      <% } %>
     </div>
-    <p class="card-location"><%= [stay.location, stay.country].filter(Boolean).join(', ') %></p>
-    <h3><%= stay.title %></h3>
     <p class="rate"><strong><%= priceLabel(stay.price) %></strong><% if (stay.price > 0) { %> <span>/ night</span><% } %></p>
   </a>
 </article>

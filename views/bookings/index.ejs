@@ -1,0 +1,14 @@
+<%- include('../layouts/boilerplate', { title: 'Reservations' }) %>
+<section class="wrap page narrow">
+  <a class="text-link back-link" href="/account">← My account</a>
+  <h1>Reservations</h1>
+  <% if (!bookings.length) { %><p>You have no reservations yet.</p><% } else { %>
+    <ul class="reservation-list">
+      <% bookings.forEach((booking) => { %>
+        <li><a href="/reservations/<%= booking._id %>"><strong><%= booking.listingTitle %></strong>
+          <span><%= booking.checkin %> to <%= booking.checkout %> · <%= booking.status %></span></a></li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../layouts/end') %>

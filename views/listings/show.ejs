@@ -1,25 +1,46 @@
 <%- include('../layouts/boilerplate', { title: listing.title }) %>
 <section class="wrap page">
-  <a class="text-link back-link" href="/listings">← Explore stays</a>
-  <h1><%= listing.title %></h1>
-  <p class="detail-location"><%= [listing.location, listing.country].filter(Boolean).join(', ') %></p>
-  <% const photo = imageUrl(listing.image?.url); if (photo) { %>
-    <img class="detail-image" src="<%= photo %>" width="1200" height="650" alt="">
-  <% } %>
-  <div class="detail-grid">
-    <div>
-      <h2>About this stay</h2>
+  <a class="text-link back-link" href="<%= returnUrl %>">← Back to results</a>
+  <div class="property-heading">
+    <p class="detail-location"><%= [listing.location, listing.country].filter(Boolean).join(', ') %></p>
+    <h1><%= listing.title %></h1>
+    <% if (editable) { %><p class="publication-state"><%= listing.status === 'draft' ? 'Draft' : 'Published' %></p><% } %>
+  </div>
+  <%- include('../includes/cover', { stay: listing, eager: true, variant: 'detail-cover' }) %>
+  <% const cover = coverFor(listing); %>
+  <div class="property-info">
+    <ul class="property-facts" aria-label="Property details">
+      <% if (cover.category) { %><li><%= cover.category %></li><% } %>
+      <% if (listing.guests) { %><li><%= listing.guests %> <%= listing.guests === 1 ? 'guest' : 'guests' %></li><% } else { %><li>Guest capacity not provided</li><% } %>
+      <% if (Number.isFinite(listing.bedrooms)) { %><li><%= listing.bedrooms === 0 ? 'Studio' : listing.bedrooms + (listing.bedrooms === 1 ? ' bedroom' : ' bedrooms') %></li><% } else { %><li>Bedroom details not provided</li><% } %>
+    </ul>
+    <div class="property-body">
+      <h2>About the property</h2>
       <p class="description"><%= listing.description %></p>
-      <% if (listing.guests) { %><p><%= listing.category %> · Sleeps <%= listing.guests %> · <%= listing.bedrooms %> bedrooms</p><% } %>
       <% if (listing.amenities?.length) { %>
         <h2>Amenities</h2>
         <ul class="tag-list"><% listing.amenities.forEach((amenity) => { %><li><%= amenity %></li><% }) %></ul>
-      <% } %>
+      <% } else { %><h2>Amenities</h2><p>No amenities have been provided for this stay.</p><% } %>
     </div>
-    <aside class="price-box" aria-label="Nightly price">
+    <aside class="price-box property-price" aria-label="Nightly price">
       <p class="rate"><strong><%= priceLabel(listing.price) %></strong><% if (listing.price > 0) { %> <span>/ night</span><% } %></p>
+      <% if (!editable) { %><p class="price-explanation">Catalog rate only. Availability and booking are not available yet.</p><a class="button outline" href="<%= returnUrl %>">Explore more stays</a><% } %>
+      <% if (!editable && listing.priceMinor && listing.guests) { %>
+        <form class="estimate-form" method="get" action="/listings/<%= listing._id %>/estimate">
+          <h2>Estimate your stay</h2>
+          <label>Check-in <input type="date" name="checkin" required></label>
+          <label>Check-out <input type="date" name="checkout" required></label>
+          <label>Guests <input type="number" name="guests" min="1" max="<%= listing.guests %>" value="1" required></label>
+          <button class="button" type="submit">Calculate estimate</button>
+        </form>
+      <% } %>
+      <% if (viewer && !editable) { %>
+        <form method="post" action="/listings/<%= listing._id %>/<%= saved ? 'unsave' : 'save' %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="button outline" type="submit"><%= saved ? 'Remove from saved stays' : 'Save this stay' %></button>
+        </form>
+      <% } else if (!viewer) { %><p><a class="text-link" href="/login">Sign in to save this stay</a></p><% } %>
       <% if (editable) { %>
-        <p><%= listing.status === 'draft' ? 'Draft preview' : 'Published listing' %></p>
         <a class="button outline" href="/listings/<%= listing._id %>/edit">Edit listing</a>
         <% const action = listing.status === 'draft' ? 'publish' : 'unpublish'; %>
         <form method="post" action="/listings/<%= listing._id %>/<%= action %>">
@@ -28,7 +49,7 @@
         </form>
         <details>
           <summary>Archive listing</summary>
-          <p>Archiving removes this listing from the catalog.</p>
+          <p>This removes the listing from the public catalog.</p>
           <form method="post" action="/listings/<%= listing._id %>/archive">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="button outline" type="submit">Confirm archive</button>
