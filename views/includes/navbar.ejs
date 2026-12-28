@@ -1,0 +1,14 @@
+<header class="site-header">
+  <nav class="wrap nav" aria-label="Main navigation">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span> WanderLust</a>
+    <div class="nav-links">
+      <a href="/listings">Explore stays</a>
+      <% if (viewer) { %>
+        <a class="button outline" href="/account">My account</a>
+      <% } else { %>
+        <a class="button outline" href="/login">Sign in</a>
+      <% } %>
+      <button type="button" class="theme-button" aria-label="Dark theme" aria-pressed="false" data-theme-toggle hidden>◐</button>
+    </div>
+  </nav>
+</header>

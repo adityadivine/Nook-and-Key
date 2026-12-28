@@ -1,0 +1,25 @@
+services:
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping: 1}).ok === 1 ? quit(0) : quit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  web:
+    build: .
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 8080
+      APP_ORIGIN: http://127.0.0.1:8080
+      MONGODB_URI: mongodb://mongo:27017/WanderLust
+volumes:
+  mongo-data:

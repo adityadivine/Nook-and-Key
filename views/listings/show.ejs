@@ -1,0 +1,41 @@
+<%- include('../layouts/boilerplate', { title: listing.title }) %>
+<section class="wrap page">
+  <a class="text-link back-link" href="/listings">← Explore stays</a>
+  <h1><%= listing.title %></h1>
+  <p class="detail-location"><%= [listing.location, listing.country].filter(Boolean).join(', ') %></p>
+  <% const photo = imageUrl(listing.image?.url); if (photo) { %>
+    <img class="detail-image" src="<%= photo %>" width="1200" height="650" alt="">
+  <% } %>
+  <div class="detail-grid">
+    <div>
+      <h2>About this stay</h2>
+      <p class="description"><%= listing.description %></p>
+      <% if (listing.guests) { %><p><%= listing.category %> · Sleeps <%= listing.guests %> · <%= listing.bedrooms %> bedrooms</p><% } %>
+      <% if (listing.amenities?.length) { %>
+        <h2>Amenities</h2>
+        <ul class="tag-list"><% listing.amenities.forEach((amenity) => { %><li><%= amenity %></li><% }) %></ul>
+      <% } %>
+    </div>
+    <aside class="price-box" aria-label="Nightly price">
+      <p class="rate"><strong><%= priceLabel(listing.price) %></strong><% if (listing.price > 0) { %> <span>/ night</span><% } %></p>
+      <% if (editable) { %>
+        <p><%= listing.status === 'draft' ? 'Draft preview' : 'Published listing' %></p>
+        <a class="button outline" href="/listings/<%= listing._id %>/edit">Edit listing</a>
+        <% const action = listing.status === 'draft' ? 'publish' : 'unpublish'; %>
+        <form method="post" action="/listings/<%= listing._id %>/<%= action %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="button" type="submit"><%= action === 'publish' ? 'Publish listing' : 'Unpublish listing' %></button>
+        </form>
+        <details>
+          <summary>Archive listing</summary>
+          <p>Archiving removes this listing from the catalog.</p>
+          <form method="post" action="/listings/<%= listing._id %>/archive">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="button outline" type="submit">Confirm archive</button>
+          </form>
+        </details>
+      <% } %>
+    </aside>
+  </div>
+</section>
+<%- include('../layouts/end') %>

@@ -1,0 +1,17 @@
+<% const title = mode === 'register' ? 'Create your account' : 'Sign in'; %>
+<%- include('../layouts/boilerplate', { title }) %>
+<section class="wrap page narrow">
+  <h1><%= title %></h1>
+  <% if (error) { %><p class="notice error" role="alert"><%= error %></p><% } %>
+  <form class="stack" action="/<%= mode %>" method="post">
+    <% if (mode === 'register') { %><label>Name <input name="name" autocomplete="name" required maxlength="80" value="<%= name %>"></label><% } %>
+    <label>Email <input name="email" type="email" autocomplete="email" required maxlength="254" value="<%= email %>"></label>
+    <label>Password
+      <input name="password" type="password" autocomplete="<%= mode === 'register' ? 'new-password' : 'current-password' %>" required maxlength="128" <%= mode === 'register' ? 'minlength=12 aria-describedby=password-hint' : '' %>>
+    </label>
+    <% if (mode === 'register') { %><small id="password-hint">Use at least 12 characters.</small><% } %>
+    <button class="button" type="submit"><%= title %></button>
+  </form>
+  <p><a class="text-link" href="<%= mode === 'register' ? '/login' : '/register' %>"><%= mode === 'register' ? 'Already have an account? Sign in' : 'Create an account' %></a></p>
+</section>
+<%- include('../layouts/end') %>

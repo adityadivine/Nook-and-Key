@@ -1,0 +1,10 @@
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span> WanderLust</a>
+    <nav aria-label="Footer">
+      <a href="/listings">Explore stays</a>
+      <a href="<%= viewer ? '/account' : '/register' %>"><%= viewer ? 'My account' : 'Create an account' %></a>
+    </nav>
+    <small>© <%= new Date().getFullYear() %> WanderLust</small>
+  </div>
+</footer>

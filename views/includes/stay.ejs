@@ -1,0 +1,11 @@
+<% const photo = imageUrl(stay.image?.url); %>
+<article class="stay-card">
+  <a href="/listings/<%= stay._id %>">
+    <div class="stay-image">
+      <% if (photo) { %><img src="<%= photo %>" alt="" width="400" height="300" loading="lazy" decoding="async"><% } %>
+    </div>
+    <p class="card-location"><%= [stay.location, stay.country].filter(Boolean).join(', ') %></p>
+    <h3><%= stay.title %></h3>
+    <p class="rate"><strong><%= priceLabel(stay.price) %></strong><% if (stay.price > 0) { %> <span>/ night</span><% } %></p>
+  </a>
+</article>

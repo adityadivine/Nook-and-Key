@@ -1,21 +1,26 @@
 {
-  "name": "major-project",
-  "version": "1.0.0",
-  "main": "index.js",
+  "name": "wanderlust",
+  "version": "0.2.0",
+  "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node --env-file-if-exists=.env app.js",
+    "seed": "node --env-file-if-exists=.env init/index.js",
+    "test": "node --test",
+    "check": "node scripts/check.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Travel accommodation discovery and hosting",
   "dependencies": {
-    "ejs": "^3.1.10",
-    "ejs-mate": "^4.0.0",
-    "express": "^5.1.0",
-    "method": "^2.0.0",
-    "method-override": "^3.0.0",
-    "mongoose": "^8.16.4",
-    "override": "^0.0.1"
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.7"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
   }
 }

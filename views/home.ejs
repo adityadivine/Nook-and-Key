@@ -1,0 +1,50 @@
+<%- include('layouts/boilerplate', { title: 'Find your next stay' }) %>
+<section class="hero" aria-labelledby="hero-title">
+  <picture>
+    <source media="(max-width: 700px)" srcset="/images/dolomites-small.webp">
+    <img src="/images/dolomites.webp" width="1774" height="887" alt="" fetchpriority="high">
+  </picture>
+  <div class="wrap hero-content">
+    <h1 id="hero-title">Somewhere<br> worth staying.</h1>
+    <p>Find a place that feels like part of the trip.</p>
+    <form class="hero-search" action="/listings" method="get" role="search" aria-label="Find a stay">
+      <label>Destination or stay
+        <input name="q" type="search" maxlength="80" placeholder="City, country or property">
+      </label>
+      <label>Guests
+        <input name="guests" type="number" min="1" max="30" placeholder="Any">
+      </label>
+      <button class="button accent" type="submit">Search stays <span aria-hidden="true">↗</span></button>
+    </form>
+  </div>
+</section>
+<div class="wrap editorial">
+  <% if (destinations.length) { %>
+    <section aria-labelledby="destinations-title">
+      <div class="section-head">
+        <h2 id="destinations-title">Where to next?</h2>
+        <a class="text-link" href="/listings">Explore all stays <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="destination-grid">
+        <% destinations.forEach((destination) => { const photo = imageUrl(destination.image); %>
+          <a class="destination-card" href="/listings?q=<%= encodeURIComponent(destination._id) %>">
+            <% if (photo) { %><img src="<%= photo %>" width="440" height="270" loading="lazy" alt=""><% } %>
+            <div><h3><%= destination._id %></h3><span><%= destination.total %> <%= destination.total === 1 ? 'stay' : 'stays' %></span></div>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+  <section aria-labelledby="stays-title">
+    <div class="section-head">
+      <h2 id="stays-title">Discover a new stay</h2>
+      <a class="text-link" href="/listings?sort=lowest">Browse by price <span aria-hidden="true">↗</span></a>
+    </div>
+    <% if (stays.length) { %>
+      <div class="stay-grid"><% stays.forEach((stay) => { %><%- include('includes/stay', { stay }) %><% }) %></div>
+    <% } else { %>
+      <div class="notice">The catalog is empty. Check back as hosts add stays.</div>
+    <% } %>
+  </section>
+</div>
+<%- include('layouts/end') %>

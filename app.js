@@ -1,138 +1,120 @@
 const express = require('express');
-const app = express();
 const mongoose = require('mongoose');
-const Listing=require("./models/listing.js");
-const path=require("path");
-//to convert post to put in edit route
-const methodOverride=require("method-override");
-const ejsMate=require("ejs-mate");
+const helmet = require('helmet');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const { readConfig } = require('./config');
+const { sessionMiddleware } = require('./services/accounts');
+const { HttpError, requireOrigin } = require('./services/http');
+const { publicListings, priceLabel, imageUrl, amenities } = require('./services/catalog');
+const Listing = require('./models/listing');
+const { User, Session } = require('./models/account');
+const { accountsRouter } = require('./routes/accounts');
+const catalogRouter = require('./routes/catalog');
 
+function createApp(config = readConfig()) {
+  const app = express();
+  const sessions = sessionMiddleware(config);
+  app.disable('x-powered-by');
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
+  Object.assign(app.locals, { priceLabel, imageUrl, amenities, categories: Listing.categories });
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: { imgSrc: ["'self'", 'https:'], upgradeInsecureRequests: config.secure ? [] : null },
+    },
+    strictTransportSecurity: config.secure ? undefined : false,
+    referrerPolicy: { policy: 'no-referrer' },
+  }));
+  app.use((req, res, next) => {
+    req.requestId = randomUUID();
+    res.set('X-Request-ID', req.requestId);
+    res.locals.viewer = null;
+    res.locals.csrf = '';
+    next();
+  });
+  app.use(express.static(path.join(__dirname, 'public'), { maxAge: config.production ? '1h' : 0 }));
+  app.get('/healthz', (req, res) => res.json({ status: 'ok' }));
+  app.get('/readyz', async (req, res) => {
+    try {
+      if (mongoose.connection.readyState !== 1) throw new Error('Database disconnected');
+      await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 1000 });
+      res.json({ status: 'ready' });
+    } catch {
+      res.status(503).json({ status: 'unavailable' });
+    }
+  });
 
+  app.use(requireOrigin(config.origin));
+  app.use(express.urlencoded({ extended: false, limit: '24kb', parameterLimit: 40, inflate: false }));
+  app.use((req, res, next) => {
+    if (mongoose.connection.readyState !== 1) throw new HttpError(503, 'The catalog is temporarily unavailable.');
+    next();
+  });
+  app.use(sessions.load);
+  app.get('/', async (req, res) => {
+    const [stays, destinations] = await Promise.all([
+      Listing.find(publicListings).select('title price image location country category').sort({ createdAt: -1, _id: -1 })
+        .limit(4).maxTimeMS(2000).lean(),
+      Listing.aggregate([
+        { $match: { ...publicListings, country: { $type: 'string', $ne: '' } } },
+        { $sort: { _id: -1 } },
+        { $group: { _id: '$country', total: { $sum: 1 }, image: { $first: '$image.url' } } },
+        { $sort: { total: -1, _id: 1 } },
+        { $limit: 3 },
+      ]).option({ maxTimeMS: 2000 }),
+    ]);
+    res.render('home', { stays, destinations });
+  });
+  app.use(accountsRouter(sessions));
+  app.use(catalogRouter);
+  app.use((req, res, next) => next(new HttpError(404, 'We couldn’t find that page.')));
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    const unavailable = ['MongoServerSelectionError', 'MongoNetworkError', 'MongoOperationTimeoutError'].includes(error.name);
+    const status = error instanceof HttpError ? error.status
+      : unavailable ? 503 : [400, 413, 415].includes(error.status) ? error.status : 500;
+    if (status >= 500) {
+      console.error(JSON.stringify({ level: 'error', event: 'request_failed', requestId: req.requestId,
+        method: req.method, status, error: error.name }));
+    }
+    const message = error instanceof HttpError ? error.message
+      : status === 503 ? 'We couldn’t reach the catalog. Try again in a moment.'
+      : status < 500 ? 'We couldn’t read your request. Check the form and try again.'
+      : 'Something went wrong. Please try again.';
+    res.set('Cache-Control', 'no-store').status(status).render('error', {
+      status, message, requestId: req.requestId, retryable: req.method === 'GET' && status >= 500,
+    });
+  });
+  return app;
+}
 
-const MONGO_URL="mongodb://127.0.0.1:27017/WanderLust";
+async function start() {
+  const config = readConfig();
+  mongoose.set('bufferCommands', false);
+  await mongoose.connect(config.database, { serverSelectionTimeoutMS: 5000, maxPoolSize: 20 });
+  await Promise.all([Listing.init(), User.init(), Session.init()]);
+  const server = createApp(config).listen(config.port, config.host, () => {
+    console.log(JSON.stringify({ event: 'listening', port: config.port, host: config.host }));
+  });
+  server.once('error', async (error) => {
+    console.error(JSON.stringify({ event: 'listen_failed', code: error.code }));
+    await mongoose.disconnect();
+    process.exitCode = 1;
+  });
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.once(signal, () => {
+      server.close(async () => mongoose.disconnect());
+    });
+  }
+}
 
-//calling the main function, we are also doing error handling here
-main().then(()=>{
-    console.log("connected to mongodb database!")
-})
-.catch((err)=>{
-    console.log(err);
-}) ;
+if (require.main === module) {
+  start().catch(async (error) => {
+    console.error(JSON.stringify({ event: 'startup_failed', error: error.name }));
+    await mongoose.disconnect();
+    process.exitCode = 1;
+  });
+}
 
-//connecting to our mongodb database
- async function main(){
-    await mongoose.connect(MONGO_URL);
- } 
-
- app.set("view engine","ejs");
- //so that it doesn't give error because of location
- app.set("views",path.join(__dirname,"views"));
-//to parse all the data that is coming from the params as id
- app.use(express.urlencoded({extended:true}));
- //to convert post to put in edit route
-app.use(methodOverride("_method"));
-//for creating templates like we did with "includes".
-app.engine('ejs',ejsMate);
-//to use our style.css file
-app.use(express.static(path.join(__dirname,"/public")));
-
-
-//our root route (like default one)
-app.get("/", (req,res) =>{
-    res.send("Hi, I am root");
-});
-
-//index route to show all listings
-// whenever we are doing any operations in the database,
-//we use async and await.
-app.get("/listings",async (req,res)=>{
-    const allListings= await Listing.find({});
-    res.render("listings/index.ejs",{allListings});
-});
-
-
-
-//New Route to add new listings(showing the form), 
-// write this before the /listings/:id because otherwise 
-// it will think that new is also an id and will give errors!
-app.get("/listings/new",(req,res)=>{
-    res.render("listings/new.ejs");
-});
-
-
-//show route to show individual listing details
-app.get("/listings/:id",async (req,res)=>{
-    let{id}=req.params; 
-   const listing=await Listing.findById(id) ;
-   res.render("listings/show.ejs",{listing});
-});
-
-//Create Route
-app.post("/listings",async(req,res)=>{
-    //one method -> extracting all variables (below commenyted line)
-    //let {title,description,image,price,country,location}=req.body;
-
-    //second method is to make these variables as the key of an object,
-    //here listing for example listing[title]
-    //we are going to do this in new.ejs
-    //if we follow the first method we don't need to do name="listing[title]"
-    //just name ="title" is required !!!
-    //let listing=req.body.listing;
-    //shortcut
-    const newListing=new Listing(req.body.listing);
-    await newListing.save();
-    res.redirect("/listings");
-    // console.log(listing);
-
-});
-
-//Edit Route
-app.get("/listings/:id/edit",async (req,res)=>{
-    // extracting id from parameter and then using it to find the listing!
-    let{id}=req.params; 
-    const listing=await Listing.findById(id) ;
-    res.render("listings/edit.ejs",{listing});
-});
-
-
-
-//Update route
-app.put("/listings/:id",async (req,res)=>{
-    let{id}=req.params;
-    await Listing.findByIdAndUpdate(id,{...req.body.listing});
-    res.redirect(`/listings/${id}`);
-});
-
-//Delete route
-// app.delete("/listings/:id",async (req,res)=>{
-//     let{id}=req.params;
-//     let deletedListing=await Listing.findByIdAndDelete(id);
-//     console.log(deletedListing);
-//     res.redirect("/listings");
-// });
-// Delete route
-
-app.delete("/listings/:id",async (req,res)=>{
-    let{id}=req.params;
-    let deletedListing=await Listing.findByIdAndDelete(id);
-    console.log("Deleted Listing:", deletedListing); // Add this line
-    res.redirect("/listings");
-});
-
-
-app.listen(8080,()=>{
-    console.log("Server is listening on port 8080");
-});
-
-// app.get("/testListing", async (req,res) =>{
-//     let sampleListing=new Listing({
-//         title:"My new Villa",
-//         description:"By the beach",
-//         price:1200,
-//         location:"Calangute, Goa",
-//         country: "India",
-//     }); 
-//     await sampleListing.save();
-//     console.log("Sample was saved"); 
-//     res.send("successful testing");
-// });
+module.exports = { createApp };
