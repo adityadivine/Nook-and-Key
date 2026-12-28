@@ -1,0 +1,11 @@
+<%- include('layouts/boilerplate', { title: status === 404 ? 'Page not found' : 'Request could not be completed' }) %>
+<section class="wrap page narrow">
+  <h1><%= status === 404 ? 'Page not found' : 'We couldn’t complete that request' %></h1>
+  <p><%= message %></p>
+  <p><a class="button" href="/listings">Explore stays</a></p>
+  <% if (status >= 500) { %>
+    <% if (retryable) { %><button type="button" class="button outline" data-retry hidden>Try again</button><% } %>
+    <small class="request-id">Request ID <%= requestId %></small>
+  <% } %>
+</section>
+<%- include('layouts/end') %>

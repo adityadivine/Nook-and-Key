@@ -1,0 +1,11 @@
+<% const cover = coverFor(stay); %>
+<figure class="property-media <%= variant %>">
+  <div class="photo-frame">
+    <span class="photo-fallback" <%= cover.url ? 'aria-hidden=true' : '' %>><%= cover.url ? 'Photo unavailable' : 'No property photo' %></span>
+    <% if (cover.url) { %>
+      <img data-property-photo src="<%= cover.url %>" alt="<%= variant === 'detail-cover' ? (cover.sample ? 'Illustrative image for ' : 'Photo of ') + (stay.title || 'this property') : '' %>" width="384" height="288"
+        loading="<%= eager ? 'eager' : 'lazy' %>" decoding="async">
+    <% } %>
+  </div>
+  <% if (cover.sample) { %><figcaption>Illustrative photo</figcaption><% } %>
+</figure>

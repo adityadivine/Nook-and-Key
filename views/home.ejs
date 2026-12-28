@@ -1,0 +1,120 @@
+<%- include('layouts/boilerplate', { title: 'Find a stay' }) %>
+<section class="landing-hero" aria-labelledby="hero-title">
+  <picture class="landing-image">
+    <source media="(max-width: 650px)" srcset="/images/coast-hero-small.webp">
+    <img src="/images/coast-hero.webp" alt="" width="1536" height="1024" fetchpriority="high">
+  </picture>
+  <div class="wrap landing-inner">
+    <div class="landing-copy">
+      <h1 id="hero-title"><span class="hero-title-lead">Stay somewhere</span> <span class="hero-title-script">you’ll remember.</span></h1>
+      <p>Explore sample stays and discover the kind of place you love.</p>
+    </div>
+    <form class="hero-search" action="/listings" method="get" role="search" aria-label="Find a stay" data-hero-search>
+      <label>Destination
+        <input name="q" type="search" maxlength="80" placeholder="City, country or property">
+      </label>
+      <label>Guests
+        <input name="guests" type="number" min="1" max="30" placeholder="Any">
+      </label>
+      <button class="button" type="submit"><span data-search-label>Find a stay</span> <span class="search-arrow" aria-hidden="true">↗</span></button>
+    </form>
+    <p class="demo-note">Demo catalog · Sample listings are not available to book.</p>
+  </div>
+</section>
+
+<% const newest = shelves[0]; const collections = shelves.slice(1); %>
+<div class="wrap landing-sections">
+  <% if (collections.length) { %>
+    <section aria-labelledby="collections-title" data-reveal>
+      <div class="section-head"><h2 id="collections-title">Pick your kind of getaway</h2></div>
+      <div class="collection-grid motion-cards">
+        <% collections.forEach((shelf) => { %>
+          <a class="collection-tile" href="<%= shelf.link %>">
+            <%- include('includes/cover', { stay: shelf.stays[0], eager: false, variant: 'collection-cover' }) %>
+            <div class="collection-copy">
+              <div><h3><%= shelf.title %></h3><p><%= shelf.description %></p></div>
+              <span aria-hidden="true">↗</span>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <section aria-labelledby="recent-title" id="latest" data-reveal>
+    <div class="section-head">
+      <h2 id="recent-title">New places to stay</h2>
+      <div class="shelf-actions">
+        <a class="text-link" href="<%= newest.link %>">Explore all stays <span aria-hidden="true">↗</span></a>
+        <div class="shelf-controls" data-shelf-controls hidden>
+          <button type="button" aria-label="Previous stays" aria-controls="new-stays" data-shelf-prev>←</button>
+          <button type="button" aria-label="Next stays" aria-controls="new-stays" data-shelf-next>→</button>
+        </div>
+      </div>
+    </div>
+    <% if (newest.stays.length) { %>
+      <div class="stay-shelf motion-cards" id="new-stays">
+        <% newest.stays.forEach((stay) => { %><%- include('includes/stay', { stay, eager: false }) %><% }) %>
+      </div>
+    <% } else { %><p class="notice">There are no published stays with a photo and nightly price yet.</p><% } %>
+  </section>
+
+  <% if (budgets.length) { %>
+    <section class="budget-section" aria-labelledby="budget-title" data-reveal>
+      <div class="section-head"><h2 id="budget-title">Browse by nightly budget</h2></div>
+      <div class="budget-grid motion-cards">
+        <% budgets.forEach((budget) => { %>
+          <a class="budget-card" href="/listings?min=1&amp;max=<%= budget.max %>&amp;sort=lowest">
+            <strong>Up to <%= priceLabel(budget.max) %></strong>
+            <span><%= budget.count %> <%= budget.count === 1 ? 'stay' : 'stays' %></span>
+            <span class="budget-arrow" aria-hidden="true">↗</span>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <% if (destinations.length) { %>
+    <section aria-labelledby="destinations-title" data-reveal>
+      <div class="section-head"><h2 id="destinations-title">Explore by country</h2></div>
+      <div class="destination-grid motion-cards">
+        <% destinations.forEach((destination) => { %>
+          <a class="destination-card" href="/listings?q=<%= encodeURIComponent(destination._id) %>">
+            <%- include('includes/cover', { stay: destination.cover, eager: false, variant: 'destination-cover' }) %>
+            <div class="destination-copy">
+              <strong><%= destination._id %></strong>
+              <span><%= destination.total %> photographed <%= destination.total === 1 ? 'stay' : 'stays' %> · From <%= priceLabel(destination.from) %> / night</span>
+              <% const types = destination.types.filter(Boolean).sort().slice(0, 3); if (types.length) { %>
+                <small><%= types.join(' · ') %></small>
+              <% } %>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <section class="landing-faq" aria-labelledby="faq-title" data-reveal>
+    <h2 id="faq-title">Before you explore</h2>
+    <div class="faq-list">
+      <details>
+        <summary>How do I narrow down my search?</summary>
+        <div class="faq-answer"><p>Enter a city, country or property name. The results page lets you filter by guest count, stay type and nightly price.</p></div>
+      </details>
+      <details>
+        <summary>What does the nightly price mean?</summary>
+        <div class="faq-answer"><p>It’s the rate recorded for one night, shown in Indian rupees. The catalog does not give a trip total or confirm availability.</p></div>
+      </details>
+      <details>
+        <summary>What does “Illustrative photo” mean?</summary>
+        <div class="faq-answer"><p>These images show the kind of accommodation in a sample listing. They do not depict a verified property.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="hosting-band" aria-labelledby="host-title" data-reveal>
+    <div><h2 id="host-title">Have a place to share?</h2><p>Start a draft with a photo, your nightly rate and what guests can expect. Preview it before you publish.</p></div>
+    <a class="button" href="<%= viewer?.roles.includes('host') ? '/listings/new' : viewer ? '/account' : '/register' %>">List your property</a>
+  </section>
+</div>
+<%- include('layouts/end') %>

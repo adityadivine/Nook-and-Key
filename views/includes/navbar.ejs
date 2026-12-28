@@ -1,0 +1,19 @@
+<header class="site-header">
+  <nav class="wrap nav" aria-label="Main navigation">
+    <a class="brand" href="/">Nook <span>&amp;</span> Key</a>
+    <div class="nav-categories">
+      <a href="/listings">Discover</a>
+      <a href="/listings?category=Villa">Villas</a>
+      <a href="/listings?category=Cabin">Cabins</a>
+    </div>
+    <div class="nav-links">
+      <a class="host-link" href="<%= viewer?.roles.includes('host') ? '/listings/new' : viewer ? '/account' : '/register' %>">List your property</a>
+      <% if (viewer) { %>
+        <a class="button outline" href="/account">My account</a>
+      <% } else { %>
+        <a class="button outline" href="/login">Sign in</a>
+      <% } %>
+      <button type="button" class="theme-button" aria-label="Use dark theme" aria-pressed="false" data-theme-toggle hidden>◐</button>
+    </div>
+  </nav>
+</header>
